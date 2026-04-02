@@ -1,7 +1,6 @@
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -39,7 +38,7 @@ struct DiscoveryState {
     peers: Vec<DiscoveredApp>,
     last_error: Option<String>,
     server: Option<ServerRuntime>,
-    pending_remote_increments: Arc<AtomicU64>,
+    remote_increment_subscribers: Arc<Mutex<Vec<Sender<u64>>>>,
 }
 
 struct ServerRuntime {
@@ -65,7 +64,7 @@ impl DiscoveryManager {
                 peers: Vec::new(),
                 last_error: None,
                 server: None,
-                pending_remote_increments: Arc::new(AtomicU64::new(0)),
+                remote_increment_subscribers: Arc::new(Mutex::new(Vec::new())),
             })),
         }
     }
@@ -137,9 +136,15 @@ impl DiscoveryManager {
         }
     }
 
-    pub fn take_pending_remote_increments(&self) -> u64 {
-        let state = self.inner.lock().expect("discovery state poisoned");
-        state.pending_remote_increments.swap(0, Ordering::Relaxed)
+    pub fn subscribe_remote_increments(&self) -> Receiver<u64> {
+        let (tx, rx) = mpsc::channel();
+        let subscribers = {
+            let state = self.inner.lock().expect("discovery state poisoned");
+            state.remote_increment_subscribers.clone()
+        };
+        let mut guard = subscribers.lock().expect("subscriber list poisoned");
+        guard.push(tx);
+        rx
     }
 
     pub fn broadcast_increment_to_peers(&self, delta: u64) -> Result<usize, String> {
@@ -195,7 +200,7 @@ fn reconcile_server(state: &mut DiscoveryState) {
         state.app_id.clone(),
         state.instance_id.clone(),
         state.port,
-        state.pending_remote_increments.clone(),
+        state.remote_increment_subscribers.clone(),
     ) {
         Ok(server) => {
             state.server = Some(server);
@@ -219,7 +224,7 @@ fn start_server(
     app_id: String,
     instance_id: String,
     port: u16,
-    pending_remote_increments: Arc<AtomicU64>,
+    remote_increment_subscribers: Arc<Mutex<Vec<Sender<u64>>>>,
 ) -> std::io::Result<ServerRuntime> {
     let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)))?;
     listener.set_nonblocking(true)?;
@@ -238,7 +243,7 @@ fn start_server(
                         &app_id,
                         &instance_id,
                         port,
-                        &pending_remote_increments,
+                        &remote_increment_subscribers,
                     );
                 }
                 Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
@@ -263,7 +268,7 @@ fn handle_connection(
     app_id: &str,
     instance_id: &str,
     port: u16,
-    pending_remote_increments: &AtomicU64,
+    remote_increment_subscribers: &Arc<Mutex<Vec<Sender<u64>>>>,
 ) -> std::io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_millis(200)))?;
     stream.set_write_timeout(Some(Duration::from_millis(200)))?;
@@ -280,11 +285,19 @@ fn handle_connection(
     let text = String::from_utf8_lossy(message);
     if let Some(value) = text.trim().strip_prefix(INCREMENT_PREFIX) {
         let delta = value.trim().parse::<u64>().unwrap_or(1);
-        pending_remote_increments.fetch_add(delta, Ordering::Relaxed);
+        notify_remote_increment_subscribers(remote_increment_subscribers, delta);
         stream.write_all(b"OK\n")?;
     }
 
     Ok(())
+}
+
+fn notify_remote_increment_subscribers(
+    subscribers: &Arc<Mutex<Vec<Sender<u64>>>>,
+    delta: u64,
+) {
+    let mut guard = subscribers.lock().expect("subscriber list poisoned");
+    guard.retain(|tx| tx.send(delta).is_ok());
 }
 
 fn probe_port(

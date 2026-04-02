@@ -9,7 +9,8 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
     process::Command,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    sync::{Arc, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 struct RepoReady {
@@ -332,23 +333,29 @@ impl RightPanel {
         cx.notify();
     }
 
-    fn start_remote_increment_polling(&mut self, cx: &mut Context<Self>) {
-        let manager = self.discovery.clone();
+    fn start_remote_increment_listener(&mut self, cx: &mut Context<Self>) {
+        let receiver = Arc::new(Mutex::new(self.discovery.subscribe_remote_increments()));
         cx.spawn(async move |this, cx| {
             loop {
-                cx.background_executor()
-                    .timer(Duration::from_millis(250))
+                let receiver = receiver.clone();
+                let maybe_delta = cx
+                    .background_spawn(async move {
+                        let guard = receiver.lock().expect("remote increment receiver poisoned");
+                        guard.recv().ok()
+                    })
                     .await;
 
-                let pending = manager.take_pending_remote_increments();
+                let Some(delta) = maybe_delta else {
+                    break;
+                };
+                if delta == 0 {
+                    continue;
+                }
                 let updated = this.update(cx, |this, cx| {
-                    if pending > 0 {
-                        this.counter = this.counter.saturating_add(pending);
-                        this.discovery_status = format!("收到同伴同步 +{pending}");
-                        cx.notify();
-                    }
+                    this.counter = this.counter.saturating_add(delta);
+                    this.discovery_status = format!("收到同伴同步 +{delta}");
+                    cx.notify();
                 });
-
                 if updated.is_err() {
                     break;
                 }
@@ -456,7 +463,7 @@ impl MainView {
         })
         .detach();
 
-        right.update(cx, |right, cx| right.start_remote_increment_polling(cx));
+        right.update(cx, |right, cx| right.start_remote_increment_listener(cx));
 
         Self { left, right }
     }
