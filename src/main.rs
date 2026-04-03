@@ -160,7 +160,12 @@ impl Render for LeftPanel {
             .p_4()
             .border_r_1()
             .border_color(rgb(0xe2e8f0))
-            .child(div().text_lg().font_weight(gpui::FontWeight::BOLD).child("左侧视图"))
+            .child(
+                div()
+                    .text_lg()
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child("左侧视图"),
+            )
             .child(
                 div()
                     .flex()
@@ -180,7 +185,11 @@ impl Render for LeftPanel {
                     )
                     .child(format!(
                         "状态: {}",
-                        if discovery.enabled { "已开启" } else { "已关闭" }
+                        if discovery.enabled {
+                            "已开启"
+                        } else {
+                            "已关闭"
+                        }
                     )),
             )
             .child(
@@ -308,8 +317,8 @@ impl RightPanel {
         cx.notify();
 
         let task = cx.background_spawn(async move {
-            let git_status_output =
-                read_git_status(&repo_path).unwrap_or_else(|err| format!("获取 git status 失败: {err}"));
+            let git_status_output = read_git_status(&repo_path)
+                .unwrap_or_else(|err| format!("获取 git status 失败: {err}"));
             let folder_size_text = compute_dir_size(&repo_path)
                 .map(format_bytes)
                 .unwrap_or_else(|err| format!("获取目录大小失败: {err}"));
@@ -389,11 +398,20 @@ impl Render for RightPanel {
             .gap_3()
             .w_1_2()
             .p_4()
-            .child(div().text_lg().font_weight(gpui::FontWeight::BOLD).child("右侧视图"))
+            .child(
+                div()
+                    .text_lg()
+                    .font_weight(gpui::FontWeight::BOLD)
+                    .child("右侧视图"),
+            )
             .child(format!("计数: {}", self.counter))
             .child(format!("仓库路径: {path_text}"))
             .child(format!("文件夹大小: {}", self.folder_size_text))
-            .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child("git status 全文:"))
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child("git status 全文:"),
+            )
             .child(
                 div()
                     .bg(rgb(0xf1f5f9))
@@ -401,7 +419,11 @@ impl Render for RightPanel {
                     .rounded_md()
                     .child(self.git_status_output.clone()),
             )
-            .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child("网络发现:"))
+            .child(
+                div()
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child("网络发现:"),
+            )
             .child(
                 div()
                     .flex()
@@ -421,12 +443,19 @@ impl Render for RightPanel {
                     )
                     .child(format!(
                         "开关: {} / 端口: {}",
-                        if self.discovery_snapshot.enabled { "开启" } else { "关闭" },
+                        if self.discovery_snapshot.enabled {
+                            "开启"
+                        } else {
+                            "关闭"
+                        },
                         self.discovery_snapshot.port
                     )),
             )
             .child(self.discovery_status.clone())
-            .child(format!("发现实例数: {}", self.discovery_snapshot.peers.len()))
+            .child(format!(
+                "发现实例数: {}",
+                self.discovery_snapshot.peers.len()
+            ))
             .child(div().flex().flex_col().gap_1().children(peers))
     }
 }
@@ -443,8 +472,9 @@ impl MainView {
         let right = cx.new(|_cx| RightPanel::new(discovery.clone()));
 
         cx.subscribe(&left, |this, _left, event: &RepoReady, cx| {
-            this.right
-                .update(cx, |right, cx| right.load_repo_info(event.repo_path.clone(), cx));
+            this.right.update(cx, |right, cx| {
+                right.load_repo_info(event.repo_path.clone(), cx)
+            });
             cx.notify();
         })
         .detach();
