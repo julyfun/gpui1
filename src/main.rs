@@ -168,86 +168,116 @@ impl Render for LeftPanel {
             )
             .child(
                 div()
-                    .flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        div()
-                            .id(SharedString::from("toggle-discovery"))
-                            .px_3()
-                            .py_2()
-                            .bg(rgb(0x2563eb))
-                            .text_color(gpui::white())
-                            .rounded_md()
-                            .cursor_pointer()
-                            .child(discovery_label)
-                            .on_click(cx.listener(Self::on_toggle_discovery)),
-                    )
-                    .child(format!(
-                        "状态: {}",
-                        if discovery.enabled {
-                            "已开启"
-                        } else {
-                            "已关闭"
-                        }
-                    )),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        div()
-                            .id(SharedString::from("port-minus"))
-                            .px_3()
-                            .py_2()
-                            .bg(rgb(0x2563eb))
-                            .text_color(gpui::white())
-                            .rounded_md()
-                            .cursor_pointer()
-                            .child("-1")
-                            .on_click(cx.listener(Self::on_port_decrease)),
-                    )
-                    .child(
-                        div()
-                            .id(SharedString::from("port-plus"))
-                            .px_3()
-                            .py_2()
-                            .bg(rgb(0x2563eb))
-                            .text_color(gpui::white())
-                            .rounded_md()
-                            .cursor_pointer()
-                            .child("+1")
-                            .on_click(cx.listener(Self::on_port_increase)),
-                    )
-                    .child(format!("发现端口: {}", discovery.port)),
-            )
-            .child(
-                div()
-                    .id(SharedString::from("download-btn"))
-                    .px_3()
-                    .py_2()
-                    .bg(rgb(0x2563eb))
-                    .text_color(gpui::white())
+                    .border_1()
+                    .border_color(rgb(0x000000))
                     .rounded_md()
-                    .cursor_pointer()
-                    .child("下载 jst.fish")
-                    .on_click(cx.listener(Self::on_download_click)),
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("网络模块"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                div()
+                                    .id(SharedString::from("toggle-discovery"))
+                                    .px_3()
+                                    .py_2()
+                                    .bg(rgb(0x2563eb))
+                                    .text_color(gpui::white())
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .child(discovery_label)
+                                    .on_click(cx.listener(Self::on_toggle_discovery)),
+                            )
+                            .child(format!(
+                                "状态: {}",
+                                if discovery.enabled {
+                                    "已开启"
+                                } else {
+                                    "已关闭"
+                                }
+                            )),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                div()
+                                    .id(SharedString::from("port-minus"))
+                                    .px_3()
+                                    .py_2()
+                                    .bg(rgb(0x2563eb))
+                                    .text_color(gpui::white())
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .child("-1")
+                                    .on_click(cx.listener(Self::on_port_decrease)),
+                            )
+                            .child(
+                                div()
+                                    .id(SharedString::from("port-plus"))
+                                    .px_3()
+                                    .py_2()
+                                    .bg(rgb(0x2563eb))
+                                    .text_color(gpui::white())
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .child("+1")
+                                    .on_click(cx.listener(Self::on_port_increase)),
+                            )
+                            .child(format!("发现端口: {}", discovery.port)),
+                    )
+                    .child(
+                        div()
+                            .id(SharedString::from("counter-inc-btn"))
+                            .px_3()
+                            .py_2()
+                            .bg(rgb(0x0ea5e9))
+                            .text_color(gpui::white())
+                            .rounded_md()
+                            .cursor_pointer()
+                            .child("+1 并同步同伴")
+                            .on_click(cx.listener(Self::on_increment_click)),
+                    ),
             )
             .child(
                 div()
-                    .id(SharedString::from("counter-inc-btn"))
-                    .px_3()
-                    .py_2()
-                    .bg(rgb(0x0ea5e9))
-                    .text_color(gpui::white())
+                    .border_1()
+                    .border_color(rgb(0x000000))
                     .rounded_md()
-                    .cursor_pointer()
-                    .child("+1 并同步同伴")
-                    .on_click(cx.listener(Self::on_increment_click)),
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("其他模块"),
+                    )
+                    .child(
+                        div()
+                            .id(SharedString::from("download-btn"))
+                            .px_3()
+                            .py_2()
+                            .bg(rgb(0x2563eb))
+                            .text_color(gpui::white())
+                            .rounded_md()
+                            .cursor_pointer()
+                            .child("下载 jst.fish")
+                            .on_click(cx.listener(Self::on_download_click)),
+                    )
+                    .child(self.status_text.clone()),
             )
-            .child(self.status_text.clone())
     }
 }
 
@@ -404,59 +434,89 @@ impl Render for RightPanel {
                     .font_weight(gpui::FontWeight::BOLD)
                     .child("右侧视图"),
             )
-            .child(format!("计数: {}", self.counter))
-            .child(format!("仓库路径: {path_text}"))
-            .child(format!("文件夹大小: {}", self.folder_size_text))
             .child(
                 div()
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("git status 全文:"),
-            )
-            .child(
-                div()
-                    .bg(rgb(0xf1f5f9))
-                    .p_3()
+                    .border_1()
+                    .border_color(rgb(0x000000))
                     .rounded_md()
-                    .child(self.git_status_output.clone()),
-            )
-            .child(
-                div()
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("网络发现:"),
-            )
-            .child(
-                div()
+                    .p_3()
                     .flex()
+                    .flex_col()
                     .gap_2()
-                    .items_center()
                     .child(
                         div()
-                            .id(SharedString::from("refresh-discovery"))
-                            .px_3()
-                            .py_2()
-                            .bg(rgb(0x2563eb))
-                            .text_color(gpui::white())
-                            .rounded_md()
-                            .cursor_pointer()
-                            .child("刷新发现列表")
-                            .on_click(cx.listener(Self::on_refresh_discovery)),
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("其他模块"),
                     )
-                    .child(format!(
-                        "开关: {} / 端口: {}",
-                        if self.discovery_snapshot.enabled {
-                            "开启"
-                        } else {
-                            "关闭"
-                        },
-                        self.discovery_snapshot.port
-                    )),
+                    .child(format!("计数: {}", self.counter))
+                    .child(format!("仓库路径: {path_text}"))
+                    .child(format!("文件夹大小: {}", self.folder_size_text))
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("git status 全文:"),
+                    )
+                    .child(
+                        div()
+                            .bg(rgb(0xf1f5f9))
+                            .p_3()
+                            .rounded_md()
+                            .child(self.git_status_output.clone()),
+                    ),
             )
-            .child(self.discovery_status.clone())
-            .child(format!(
-                "发现实例数: {}",
-                self.discovery_snapshot.peers.len()
-            ))
-            .child(div().flex().flex_col().gap_1().children(peers))
+            .child(
+                div()
+                    .border_1()
+                    .border_color(rgb(0x000000))
+                    .rounded_md()
+                    .p_3()
+                    .flex()
+                    .flex_col()
+                    .gap_2()
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("网络模块"),
+                    )
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .child("网络发现:"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                div()
+                                    .id(SharedString::from("refresh-discovery"))
+                                    .px_3()
+                                    .py_2()
+                                    .bg(rgb(0x2563eb))
+                                    .text_color(gpui::white())
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .child("刷新发现列表")
+                                    .on_click(cx.listener(Self::on_refresh_discovery)),
+                            )
+                            .child(format!(
+                                "开关: {} / 端口: {}",
+                                if self.discovery_snapshot.enabled {
+                                    "开启"
+                                } else {
+                                    "关闭"
+                                },
+                                self.discovery_snapshot.port
+                            )),
+                    )
+                    .child(self.discovery_status.clone())
+                    .child(format!(
+                        "发现实例数: {}",
+                        self.discovery_snapshot.peers.len()
+                    ))
+                    .child(div().flex().flex_col().gap_1().children(peers)),
+            )
     }
 }
 
